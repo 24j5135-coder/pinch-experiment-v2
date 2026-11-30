@@ -12,7 +12,7 @@ const ORDER_POS = (function () {
     return order.indexOf(COND_NO) + 1;
   } catch (e) { return 0; }
 })();
-const SURVEY_URL     = 'https://docs.google.com/forms/d/e/1FAIpQLSc4adJLvBiYwc0KGYy0zEFshxy-kigNaSpTi3z7TYpEXPhnRw/viewform?usp=pp_url&entry.378339459=%E5%AE%9F%E9%A8%932%EF%BC%9A%E6%9D%A1%E4%BB%B63';       // 終了後に開くアンケートのURL(条件ごとに変える)
+const SURVEY_URL     = 'https://docs.google.com/forms/d/e/1FAIpQLSepO_-Gu_Tht1hm7rekrQOdxtTQjbr5asqxstlBd76POhN2Sg/viewform?usp=pp_url&entry.378339459=%E5%AE%9F%E9%A8%932%EF%BC%9A%E6%9D%A1%E4%BB%B63';       // 終了後に開くアンケートのURL(条件ごとに変える)
 const PITCH_REVERSED = false;    // false: 指を広げる→低い音 / true: 指を広げる→高い音
 const CIRCLE_ON      = true;     // 円: true=表示 / false=なし
 
