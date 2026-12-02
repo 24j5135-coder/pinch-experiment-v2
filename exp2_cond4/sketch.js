@@ -37,12 +37,13 @@ const SOUND_ON   = SOUND_PARAM !== 'none';
 const SOUND_TYPE = SOUND_ON ? SOUND_PARAM : 'sine';
 const FREQ_MIN   = 200;
 
-// ===== 指の間隔 → ピッチの割り当て範囲(条件が違っても共通) =====
-const D_MIN_PX    = 100;  // これ以下に指を寄せると端の音で止まる(px)
-const D_MAX_RATIO = 0.8;  // 画面の対角線に対する割合。これ以上開くと反対側の端で止まる
+// ===== 円の大きさ → ピッチの割り当て範囲(条件が違っても共通) =====
+// 円が最大(circleMax)で最低音、circleMax × CIRCLE_PITCH_RATIO で最高音(反転時は逆)。
+// 円はこの範囲で止まるので、何往復かすると参加者ごとの指の開き具合に両端が合ってくる。
+// 両端に届きにくい場合は 0.3〜0.35 くらいに上げる
+const CIRCLE_PITCH_RATIO = 0.25;
 
 // ===== 見た目 =====
-const CIRCLE_MIN    = 20;
 const CIRCLE_COLOR  = [120, 190, 255]; // 水色
 const COUNT_COLOR   = [40, 120, 200];  // 回数表示の色(濃い水色)
 const TEXT_COLOR    = 60;
@@ -61,7 +62,7 @@ const HIGH_ZONE_RATIO = 0.8;  // 周波数帯の上位何割以上を「高音�
 let audioCtx, gainNode;
 let pitchTargets = [];
 let started = false;
-let circleSize, circleMax;
+let circleSize, circleMax, circleMin;
 
 // 進行状況
 let phase = 'ready';          // 'ready'(開始前) → 'pinch'(操作中) → 'done'(保存画面)
@@ -91,7 +92,7 @@ const CSV_HEADER = [
   'gesture_id', 't_ms', 'gesture_t_ms',
   'd', 'vel', 'speed', 'acc', 'speed_acc',
   'freq', 'freq_ratio', 'high_zone', 'sounding', 'circle_size',
-  'exp', 'cond', 'reverb_on', 'order_pos'
+  'exp', 'cond', 'reverb_on', 'order_pos', 'screen_w', 'screen_h'
 ];
 
 function setup() {
@@ -104,6 +105,7 @@ function setup() {
 
   createCanvas(windowWidth, windowHeight);
   circleMax = min(width, height) * 0.9;
+  circleMin = circleMax * CIRCLE_PITCH_RATIO;
   circleSize = min(width, height) * 0.3;
 
   // 開始ボタン(ここで音を許可する。iPhoneは指を離さないと音が出せないため)
@@ -302,7 +304,7 @@ function recordRow(now, d, acc, speedAcc, freq, ratio, sounding) {
     d.toFixed(2), vel.toFixed(2), speed.toFixed(2), acc.toFixed(1), speedAcc.toFixed(1),
     freq.toFixed(1), ratio.toFixed(3), ratio >= HIGH_ZONE_RATIO ? 1 : 0,
     sounding ? 1 : 0, circleSize.toFixed(1),
-    EXP_NAME, COND_NO, REVERB_ON ? 1 : 0, ORDER_POS
+    EXP_NAME, COND_NO, REVERB_ON ? 1 : 0, ORDER_POS, Math.round(width), Math.round(height)
   ]);
 }
 
@@ -408,7 +410,7 @@ function draw() {
       const dt = (now - prevT) / 1000; // 秒
       if (dt > 0) {
         // 円：指の距離の比率で拡大縮小(実際のピンチズームと同じ)
-        circleSize = constrain(circleSize * (d / prevD), CIRCLE_MIN, circleMax);
+        circleSize = constrain(circleSize * (d / prevD), circleMin, circleMax);
 
         // 速度(px/秒。正=広げる、負=狭める)
         const rawVel = (d - prevD) / dt;
@@ -423,10 +425,9 @@ function draw() {
     prevD = d;
     prevT = now;
 
-    // 音：円とは独立に、今の指の距離から直接ピッチを決める
-    // 指の間隔 D_MIN_PX 〜 (対角線×D_MAX_RATIO) を 0〜1 に割り当てる(FREQ_MAX に依存しない)
-    const maxDist = dist(0, 0, width, height) * D_MAX_RATIO;
-    const t = constrain((d - D_MIN_PX) / (maxDist - D_MIN_PX), 0, 1);
+    // 音：円の大きさからピッチを決める(円を表示しない条件でも内部で計算している)
+    // 円の大きさ circleMin 〜 circleMax を 0〜1 に割り当てる(FREQ_MAX に依存しない)
+    const t = constrain((circleSize - circleMin) / (circleMax - circleMin), 0, 1);
     const ratio = PITCH_REVERSED ? t : 1 - t;       // 0=最低音, 1=最高音
     const freq = FREQ_MIN + ratio * (FREQ_MAX - FREQ_MIN);
     const sounding = started && SOUND_ON && speed > MOVE_THRESHOLD;
