@@ -38,10 +38,12 @@ const SOUND_TYPE = SOUND_ON ? SOUND_PARAM : 'sine';
 const FREQ_MIN   = 200;
 
 // ===== 円の大きさ → ピッチの割り当て範囲(条件が違っても共通) =====
-// 円が最大(circleMax)で最低音、circleMax × CIRCLE_PITCH_RATIO で最高音(反転時は逆)。
-// 円はこの範囲で止まるので、何往復かすると参加者ごとの指の開き具合に両端が合ってくる。
-// 両端に届きにくい場合は 0.3〜0.35 くらいに上げる
-const CIRCLE_PITCH_RATIO = 0.25;
+// 指の間隔をそのまま円の直径にする(CIRCLE_D_MIN 〜 円の最大 で止まる)。
+// 周波数は円の直径から直線的に決める:直径が CIRCLE_D_MIN で最高音、最大で最低音(反転時は逆)。
+// 指が両端に届きにくいときは、CIRCLE_D_MIN を大きく / CIRCLE_D_MAX_RATIO・CIRCLE_D_MAX_CAP を小さくする
+const CIRCLE_D_MIN       = 80;    // 円の最小の直径(px)。2本の指をできるだけ近づけたときの間隔の目安
+const CIRCLE_D_MAX_RATIO = 0.75;  // 円の最大の直径 = 画面の短い辺 × この値
+const CIRCLE_D_MAX_CAP   = 400;   // ただしタブレットなど大きい画面では、ここまで(px)
 
 // ===== 見た目 =====
 const CIRCLE_COLOR  = [120, 190, 255]; // 水色
@@ -104,9 +106,9 @@ function setup() {
   }
 
   createCanvas(windowWidth, windowHeight);
-  circleMax = min(width, height) * 0.9;
-  circleMin = circleMax * CIRCLE_PITCH_RATIO;
-  circleSize = min(width, height) * 0.3;
+  circleMax = min(min(width, height) * CIRCLE_D_MAX_RATIO, CIRCLE_D_MAX_CAP);
+  circleMin = CIRCLE_D_MIN;
+  circleSize = (circleMin + circleMax) / 2;
 
   // 開始ボタン(ここで音を許可する。iPhoneは指を離さないと音が出せないため)
   startBtn = createButton('タップして開始');
@@ -393,6 +395,7 @@ function draw() {
     const a = touches[0];
     const b = touches[1];
     const d = dist(a.x, a.y, b.x, b.y);
+    circleSize = constrain(d, circleMin, circleMax);   // 円の直径 = 指の間隔(最小と最大で止まる)
 
     if (!wasTwoFingers) {
       // 2本指で触れた瞬間
@@ -409,9 +412,6 @@ function draw() {
     if (prevD !== null && prevT !== null && prevD > 0) {
       const dt = (now - prevT) / 1000; // 秒
       if (dt > 0) {
-        // 円：指の距離の比率で拡大縮小(実際のピンチズームと同じ)
-        circleSize = constrain(circleSize * (d / prevD), circleMin, circleMax);
-
         // 速度(px/秒。正=広げる、負=狭める)
         const rawVel = (d - prevD) / dt;
         vel = lerp(vel, rawVel, SPEED_SMOOTH);
@@ -426,7 +426,7 @@ function draw() {
     prevT = now;
 
     // 音：円の大きさからピッチを決める(円を表示しない条件でも内部で計算している)
-    // 円の大きさ circleMin 〜 circleMax を 0〜1 に割り当てる(FREQ_MAX に依存しない)
+    // 円の直径 circleMin 〜 circleMax を 0〜1 に割り当て、周波数を直線的に決める(FREQ_MAX に依存しない)
     const t = constrain((circleSize - circleMin) / (circleMax - circleMin), 0, 1);
     const ratio = PITCH_REVERSED ? t : 1 - t;       // 0=最低音, 1=最高音
     const freq = FREQ_MIN + ratio * (FREQ_MAX - FREQ_MIN);
@@ -478,8 +478,8 @@ function draw() {
 
     const phaseT = ((now - guideStart) / 1000) / PACE_SEC;   // 1.0 で1往復
     const k = (1 - Math.cos(phaseT * TWO_PI)) / 2;           // 0→1→0
-    const gMin = circleMax * 0.25;
-    const gMax = circleMax * 0.75;
+    const gMin = circleMin;
+    const gMax = circleMax;
     const gSize = gMin + k * (gMax - gMin);
     fill(CIRCLE_COLOR[0], CIRCLE_COLOR[1], CIRCLE_COLOR[2]);
     ellipse(width / 2, height * 0.55, gSize, gSize);
