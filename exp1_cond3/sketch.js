@@ -42,8 +42,8 @@ const FREQ_MIN   = 200;
 // 周波数は円の直径から直線的に決める:直径が CIRCLE_D_MIN で最高音、最大で最低音(反転時は逆)。
 // 指が両端に届きにくいときは、CIRCLE_D_MIN を大きく / CIRCLE_D_MAX_RATIO・CIRCLE_D_MAX_CAP を小さくする
 const CIRCLE_D_MIN       = 80;    // 円の最小の直径(px)。2本の指をできるだけ近づけたときの間隔の目安
-const CIRCLE_D_MAX_RATIO = 0.75;  // 円の最大の直径 = 画面の短い辺 × この値
-const CIRCLE_D_MAX_CAP   = 400;   // ただしタブレットなど大きい画面では、ここまで(px)
+const CIRCLE_D_MAX_RATIO = 0.85;  // 円の最大の直径 = 画面の短い辺 × この値
+const CIRCLE_D_MAX_CAP   = 450;   // ただしタブレットなど大きい画面では、ここまで(px)
 
 // ===== 見た目 =====
 const CIRCLE_COLOR  = [120, 190, 255]; // 水色
