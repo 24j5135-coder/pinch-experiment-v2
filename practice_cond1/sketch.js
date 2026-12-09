@@ -40,6 +40,10 @@ const D_MAX_RATIO = 0.8;  // 画面の対角線に対する割合。これ以上
 const CIRCLE_D_MIN       = 80;    // 円の最小の直径(px)。2本の指をできるだけ近づけたときの間隔の目安
 const CIRCLE_D_MAX_RATIO = 0.85;  // 円の最大の直径 = 画面の短い辺 × この値
 const CIRCLE_D_MAX_CAP   = 450;   // ただしタブレットなど大きい画面では、ここまで(px)
+// 周波数の変わり方:
+//   'exp'    … 指数(オクターブで直線)。円の大きさが同じだけ変わると、音も同じだけ変わって聞こえる(どの条件でもなめらか)
+//   'linear' … Hzで直線(先生の例と同じ)。上限が高い条件では、円が最大に近いところで急に低くなって聞こえる
+const PITCH_CURVE = 'linear';
 
 // ===== 見た目 =====
 const CIRCLE_COLOR  = [120, 190, 255]; // 水色
@@ -424,7 +428,9 @@ function draw() {
     const maxDist = dist(0, 0, width, height) * D_MAX_RATIO;
     const t = constrain((d - D_MIN_PX) / (maxDist - D_MIN_PX), 0, 1);
     const ratio = PITCH_REVERSED ? t : 1 - t;       // 0=最低音, 1=最高音
-    const freq = FREQ_MIN + ratio * (FREQ_MAX - FREQ_MIN);
+    const freq = PITCH_CURVE === 'exp'
+      ? FREQ_MIN * Math.pow(FREQ_MAX / FREQ_MIN, ratio)    // 指数:ratio が同じだけ変わると同じ音程だけ変わる
+      : FREQ_MIN + ratio * (FREQ_MAX - FREQ_MIN);          // 直線(Hz)
     const sounding = started && SOUND_ON && speed > MOVE_THRESHOLD;
 
     dbgSounding = sounding; dbgFreq = freq;
